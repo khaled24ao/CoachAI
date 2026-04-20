@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CoachAI - Your Personal AI Coach</title>
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div id="app" class="app">
+        <!-- Loading Overlay -->
+        <div id="loading-overlay" class="loading-overlay hidden">
+            <div class="spinner"></div>
+        </div>
+
+        <!-- Auth Page -->
+        <div id="auth-page" class="page hidden">
+            <div class="auth-container">
+                <div class="auth-header">
+                    <h1 class="logo">🧠 CoachAI</h1>
+                    <p class="subtitle">Your personal AI coaching assistant</p>
+                </div>
+
+                <div class="auth-tabs">
+                    <button class="tab-btn active" data-tab="login">Sign In</button>
+                    <button class="tab-btn" data-tab="register">Create Account</button>
+                </div>
+
+                <!-- Login Form -->
+                <form id="login-form" class="auth-form">
+                    <div class="form-group">
+                        <label for="login-email">Email</label>
+                        <input type="email" id="login-email" placeholder="you@example.com" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="login-password">Password</label>
+                        <input type="password" id="login-password" placeholder="••••••••" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+                    <div id="login-error" class="error-message hidden"></div>
+                </form>
+
+                <!-- Register Form -->
+                <form id="register-form" class="auth-form hidden">
+                    <div class="form-group">
+                        <label for="register-username">Username</label>
+                        <input type="text" id="register-username" placeholder="johndoe" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="register-email">Email</label>
+                        <input type="email" id="register-email" placeholder="you@example.com" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="register-password">Password</label>
+                        <input type="password" id="register-password" placeholder="Min 8 characters" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-full">Create Account</button>
+                    <div id="register-error" class="error-message hidden"></div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Main App Layout (Sidebar + Content) -->
+        <div id="main-layout" class="main-layout hidden">
+            <!-- Sidebar -->
+            <aside id="sidebar" class="sidebar">
+                <div class="sidebar-header">
+                    <h1 class="logo">🧠 CoachAI</h1>
+                    <button id="sidebar-toggle" class="sidebar-toggle">☰</button>
+                </div>
+
+                <nav class="sidebar-nav">
+                    <a href="#dashboard" class="nav-item active" data-page="dashboard">
+                        <span class="nav-icon">📊</span>
+                        <span class="nav-label">Dashboard</span>
+                    </a>
+                    <a href="#chat" class="nav-item" data-page="chat">
+                        <span class="nav-icon">💬</span>
+                        <span class="nav-label">Coach Chat</span>
+                    </a>
+                    <a href="#goals" class="nav-item" data-page="goals">
+                        <span class="nav-icon">🎯</span>
+                        <span class="nav-label">Goals</span>
+                    </a>
+                    <a href="#checkin" class="nav-item" data-page="checkin">
+                        <span class="nav-icon">✓</span>
+                        <span class="nav-label">Daily Check-in</span>
+                    </a>
+                    <a href="#insights" class="nav-item" data-page="insights">
+                        <span class="nav-icon">💡</span>
+                        <span class="nav-label">Insights</span>
+                        <span id="insights-badge" class="badge hidden">0</span>
+                    </a>
+                </nav>
+
+                <div class="sidebar-footer">
+                    <button id="logout-btn" class="btn btn-secondary btn-full">Sign Out</button>
+                </div>
+            </aside>
+
+            <!-- Main Content -->
+            <main class="main-content">
+                <!-- Dashboard Page -->
+                <div id="dashboard-page" class="page active">
+                    <header class="page-header">
+                        <h1 id="greeting">Good morning!</h1>
+                        <p class="subtitle">Here's your daily overview</p>
+                    </header>
+
+                    <!-- Stats Grid -->
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon">🔥</div>
+                            <div class="stat-info">
+                                <span id="streak-count">0</span>
+                                <span class="stat-label">Day Streak</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">😊</div>
+                            <div class="stat-info">
+                                <span id="today-mood">—</span>
+                                <span class="stat-label">Today's Mood</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">⚡</div>
+                            <div class="stat-info">
+                                <span id="today-energy">—</span>
+                                <span class="stat-label">Energy Level</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Actions -->
+                    <div class="section">
+                        <h2 class="section-title">Quick Actions</h2>
+                        <div id="checkin-prompt" class="checkin-prompt hidden">
+                            <p>You haven't checked in today yet!</p>
+                            <button id="quick-checkin-btn" class="btn btn-primary">Quick Check-in</button>
+                        </div>
+                        <div id="checkin-done" class="checkin-done hidden">
+                            <p>✅ Check-in complete! Great job!</p>
+                        </div>
+                    </div>
+
+                    <!-- Active Goals -->
+                    <div class="section">
+                        <h2 class="section-title">Active Goals</h2>
+                        <div id="goals-loading" class="skeleton-grid">
+                            <div class="skeleton-card"></div>
+                            <div class="skeleton-card"></div>
+                            <div class="skeleton-card"></div>
+                        </div>
+                        <div id="goals-empty" class="empty-state hidden">
+                            <p>No active goals. <a href="#goals" data-page="goals">Create one</a>!</p>
+                        </div>
+                        <div id="goals-list" class="goals-list"></div>
+                    </div>
+
+                    <!-- Latest Insight -->
+                    <div class="section">
+                        <h2 class="section-title">Latest Insight</h2>
+                        <div id="insight-loading" class="skeleton-card"></div>
+                        <div id="insight-empty" class="empty-state hidden">
+                            <p>No new insights. Check back later!</p>
+                        </div>
+                        <div id="insight-card" class="insight-card hidden"></div>
+                    </div>
+                </div>
+
+                <!-- Chat Page -->
+                <div id="chat-page" class="page">
+                    <header class="page-header">
+                        <h1>Coach AI</h1>
+                        <p class="subtitle">Your personal coaching assistant</p>
+                    </header>
+
+                    <div class="chat-container">
+                        <div id="chat-messages" class="chat-messages">
+                            <div class="chat-welcome">
+                                <p>Hello! I'm your AI coach. Ask me anything about your goals, habits, or personal growth.</p>
+                            </div>
+                        </div>
+                        <div class="chat-input-container">
+                            <textarea
+                                id="chat-input"
+                                placeholder="Type your message..."
+                                rows="1"
+                                maxlength="2000"
+                            ></textarea>
+                            <button id="chat-send" class="btn btn-primary">
+                                <span>Send</span>
+                            </button>
+                        </div>
+                        <div id="chat-loading" class="chat-loading hidden">
+                            <div class="typing-indicator">
+                                <span></span><span></span><span></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Goals Page -->
+                <div id="goals-page" class="page">
+                    <header class="page-header">
+                        <h1>My Goals</h1>
+                        <p class="subtitle">Track your objectives and progress</p>
+                    </header>
+
+                    <!-- Add Goal Form -->
+                    <div class="card">
+                        <h2 class="card-title">Add New Goal</h2>
+                        <form id="goal-form">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="goal-title">Title *</label>
+                                    <input type="text" id="goal-title" placeholder="e.g., Run a marathon" required maxlength="200">
+                                </div>
+                                <div class="form-group">
+                                    <label for="goal-category">Category *</label>
+                                    <select id="goal-category" required>
+                                        <option value="">Select category</option>
+                                        <option value="health">🏃 Health</option>
+                                        <option value="career">💼 Career</option>
+                                        <option value="learning">📚 Learning</option>
+                                        <option value="personal">🌟 Personal</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="goal-description">Description</label>
+                                <textarea id="goal-description" placeholder="Describe your goal..." rows="2"></textarea>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="goal-target">Target Date</label>
+                                    <input type="date" id="goal-target">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Add Goal</button>
+                        </form>
+                    </div>
+
+                    <!-- Goals List -->
+                    <div id="goals-list-page" class="goals-list"></div>
+                </div>
+
+                <!-- Check-in Page -->
+                <div id="checkin-page" class="page">
+                    <header class="page-header">
+                        <h1>Daily Check-in</h1>
+                        <p class="subtitle">How are you feeling today?</p>
+                    </header>
+
+                    <div class="card">
+                        <form id="checkin-form">
+                            <!-- Mood Slider -->
+                            <div class="form-group">
+                                <label>Mood: <span id="mood-value">3</span>/5</label>
+                                <input type="range" id="mood-slider" min="1" max="5" value="3" step="1">
+                                <div class="slider-labels">
+                                    <span>😔</span><span>😐</span><span>🙂</span><span>😊</span><span>😄</span>
+                                </div>
+                            </div>
+
+                            <!-- Energy Slider -->
+                            <div class="form-group">
+                                <label>Energy: <span id="energy-value">3</span>/5</label>
+                                <input type="range" id="energy-slider" min="1" max="5" value="3" step="1">
+                                <div class="slider-labels">
+                                    <span>🔋</span><span>⚡</span><span>💪</span><span>🚀</span><span>⚡⚡</span>
+                                </div>
+                            </div>
+
+                            <!-- Wins -->
+                            <div class="form-group">
+                                <label for="checkin-wins">Wins (optional)</label>
+                                <textarea id="checkin-wins" placeholder="What went well today?" rows="2"></textarea>
+                            </div>
+
+                            <!-- Challenges -->
+                            <div class="form-group">
+                                <label for="checkin-challenges">Challenges (optional)</label>
+                                <textarea id="checkin-challenges" placeholder="What was challenging?" rows="2"></textarea>
+                            </div>
+
+                            <!-- Tomorrow Plan -->
+                            <div class="form-group">
+                                <label for="checkin-tomorrow">Plan for tomorrow (optional)</label>
+                                <textarea id="checkin-tomorrow" placeholder="What's your plan for tomorrow?" rows="2"></textarea>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary btn-full">Submit Check-in</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Insights Page -->
+                <div id="insights-page" class="page">
+                    <header class="page-header">
+                        <h1>Insights</h1>
+                        <p class="subtitle">AI-generated observations about your patterns</p>
+                    </header>
+
+                    <div id="insights-list" class="insights-list">
+                        <!-- Insights will be populated by JS -->
+                    </div>
+                    <div id="insights-empty" class="empty-state">
+                        <p>No insights yet. Complete check-ins to get personalized observations!</p>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- Toast Notification -->
+        <div id="toast" class="toast hidden"></div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
